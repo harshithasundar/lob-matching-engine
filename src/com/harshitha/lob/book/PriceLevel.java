@@ -53,4 +53,8 @@ public class PriceLevel {
     public int getOrderCount() {
         return orders.size();
     }
+
+    public DoublyLinkedList getOrders() {
+        return orders;
+    }
 }
