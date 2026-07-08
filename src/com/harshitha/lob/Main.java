@@ -18,13 +18,13 @@ public class Main {
 
         for (Order order : orders) {
 
-            System.out.println("\n================================");
-            System.out.println("Processing Order: " + order);
-            System.out.println("================================");
+            // System.out.println("\n================================");
+            // System.out.println("Processing Order: " + order);
+            // System.out.println("================================");
 
             engine.processOrder(order);
 
-            engine.getOrderBook().printOrderBook();
+            // engine.getOrderBook().printOrderBook();
         }
 
         engine.getTradeHistory().printTrades();
