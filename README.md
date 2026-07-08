@@ -152,13 +152,13 @@ lob-matching-engine/
 
 ---
 
-## Project Structure
+## Market Summary
 
 ![Market Summary](screenshots/market-summary.png)
 
 ---
 
-## Matching Engine
+## Order Book
 
 ![Order Book](screenshots/order-book.png)
 
