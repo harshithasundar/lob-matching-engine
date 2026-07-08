@@ -1,8 +1,10 @@
 package com.harshitha.lob;
 
+import java.util.List;
+
 import com.harshitha.lob.engine.MatchingEngine;
+import com.harshitha.lob.io.CSVOrderReader;
 import com.harshitha.lob.model.Order;
-import com.harshitha.lob.model.OrderSide;
 
 public class Main {
 
@@ -10,25 +12,25 @@ public class Main {
 
         MatchingEngine engine = new MatchingEngine();
 
-        // Existing SELL order in the market
-        engine.getOrderBook().addOrder(
-                new Order(
-                        1,
-                        "AAPL",
-                        OrderSide.SELL,
-                        502,
-                        80,
-                        System.nanoTime()));
+        CSVOrderReader reader = new CSVOrderReader();
 
-        // Incoming BUY order
-        engine.processOrder(
-                new Order(
-                        2,
-                        "AAPL",
-                        OrderSide.BUY,
-                        502,
-                        50,
-                        System.nanoTime()));
+        List<Order> orders = reader.readOrders("data/sample_orders.csv");
+
+        for (Order order : orders) {
+
+            System.out.println("\n================================");
+            System.out.println("Processing Order: " + order);
+            System.out.println("================================");
+
+            engine.processOrder(order);
+
+            engine.getOrderBook().printOrderBook();
+        }
+
+        engine.getTradeHistory().printTrades();
+        engine.getMetrics().printSummary();
+        engine.getOrderBook().printOrderBook();
 
     }
+
 }

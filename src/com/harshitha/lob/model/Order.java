@@ -1,5 +1,7 @@
 package com.harshitha.lob.model;
 
+import com.harshitha.lob.datastructures.Node;
+
 public class Order {
 
     private final long orderId;
@@ -15,6 +17,7 @@ public class Order {
     private final long timestamp;
 
     private OrderStatus status;
+    private Node node;
 
     public Order(long orderId,
             String symbol,
@@ -80,5 +83,13 @@ public class Order {
                 ", timestamp=" + timestamp +
                 ", status=" + status +
                 '}';
+    }
+
+    public Node getNode() {
+        return node;
+    }
+
+    public void setNode(Node node) {
+        this.node = node;
     }
 }

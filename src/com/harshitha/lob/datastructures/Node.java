@@ -16,6 +16,10 @@ public class Node {
         return order;
     }
 
+    public void setOrder(Order order) {
+        this.order = order;
+    }
+
     public Node getPrevious() {
         return previous;
     }

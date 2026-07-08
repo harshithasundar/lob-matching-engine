@@ -2,6 +2,7 @@ package com.harshitha.lob.book;
 
 import com.harshitha.lob.datastructures.DoublyLinkedList;
 import com.harshitha.lob.model.Order;
+import com.harshitha.lob.datastructures.Node;
 
 public class PriceLevel {
 
@@ -17,7 +18,8 @@ public class PriceLevel {
 
     public void addOrder(Order order) {
 
-        orders.addLast(order);
+        Node node = orders.addLast(order);
+        order.setNode(node);
 
         totalVolume += order.getQuantity();
 
@@ -56,5 +58,17 @@ public class PriceLevel {
 
     public DoublyLinkedList getOrders() {
         return orders;
+    }
+
+    public void removeOrder(Order order) {
+
+        orders.remove(order.getNode());
+
+        totalVolume -= order.getQuantity();
+
+    }
+
+    public void reduceVolume(int quantity) {
+        totalVolume -= quantity;
     }
 }

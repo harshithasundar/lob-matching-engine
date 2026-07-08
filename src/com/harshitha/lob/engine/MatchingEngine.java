@@ -4,13 +4,20 @@ import com.harshitha.lob.book.OrderBook;
 import com.harshitha.lob.book.PriceLevel;
 import com.harshitha.lob.model.Order;
 import com.harshitha.lob.model.OrderSide;
+import com.harshitha.lob.model.Trade;
+import com.harshitha.lob.model.TradeHistory;
+import com.harshitha.lob.metrics.MarketMetrics;
 
 public class MatchingEngine {
 
     private final OrderBook orderBook;
+    private final TradeHistory tradeHistory;
+    private final MarketMetrics metrics;
 
     public MatchingEngine() {
-        this.orderBook = new OrderBook();
+        orderBook = new OrderBook();
+        tradeHistory = new TradeHistory();
+        metrics = new MarketMetrics();
     }
 
     public OrderBook getOrderBook() {
@@ -18,6 +25,7 @@ public class MatchingEngine {
     }
 
     public void processOrder(Order order) {
+        metrics.recordOrder();
 
         if (order.getSide() == OrderSide.BUY) {
             processBuyOrder(order);
@@ -29,45 +37,53 @@ public class MatchingEngine {
 
     private void processBuyOrder(Order buyOrder) {
 
-        PriceLevel bestAsk = orderBook.getBestAskLevel();
+        while (buyOrder.getQuantity() > 0) {
 
-        if (bestAsk == null) {
-            orderBook.addOrder(buyOrder);
-            System.out.println("No sellers available. BUY order added to book.");
-            return;
-        }
+            PriceLevel bestAsk = orderBook.getBestAskLevel();
 
-        if (buyOrder.getPrice() < bestAsk.getPrice()) {
-            orderBook.addOrder(buyOrder);
-            System.out.println("Price does not cross. BUY order added to book.");
-            return;
-        }
-
-        Order sellOrder = bestAsk.peekFirstOrder();
-
-        int tradedQuantity = Math.min(
-                buyOrder.getQuantity(),
-                sellOrder.getQuantity());
-
-        buyOrder.setQuantity(
-                buyOrder.getQuantity() - tradedQuantity);
-
-        sellOrder.setQuantity(
-                sellOrder.getQuantity() - tradedQuantity);
-
-        System.out.println("\n========== TRADE EXECUTED ==========");
-        System.out.println("Price    : " + sellOrder.getPrice());
-        System.out.println("Quantity : " + tradedQuantity);
-        System.out.println("====================================");
-
-        if (sellOrder.getQuantity() == 0) {
-            bestAsk.removeFirstOrder();
-
-            if (bestAsk.isEmpty()) {
-                orderBook.removeAskLevel(bestAsk.getPrice());
+            // No sellers
+            if (bestAsk == null) {
+                break;
             }
+
+            // Buy price too low
+            if (buyOrder.getPrice() < bestAsk.getPrice()) {
+                break;
+            }
+
+            Order sellOrder = bestAsk.peekFirstOrder();
+
+            int tradedQty = Math.min(
+                    buyOrder.getQuantity(),
+                    sellOrder.getQuantity());
+
+            sellOrder.setQuantity(
+                    sellOrder.getQuantity() - tradedQty);
+
+            buyOrder.setQuantity(
+                    buyOrder.getQuantity() - tradedQty);
+            bestAsk.reduceVolume(tradedQty);
+
+            recordTrade(
+                    buyOrder,
+                    sellOrder,
+                    tradedQty,
+                    sellOrder.getPrice());
+
+            // Remove seller if completely filled
+            if (sellOrder.getQuantity() == 0) {
+
+                bestAsk.removeFirstOrder();
+
+                if (bestAsk.isEmpty()) {
+                    orderBook.removeAskLevel(bestAsk.getPrice());
+                }
+
+            }
+
         }
 
+        // Remaining BUY goes into book
         if (buyOrder.getQuantity() > 0) {
             orderBook.addOrder(buyOrder);
         }
@@ -76,8 +92,80 @@ public class MatchingEngine {
 
     private void processSellOrder(Order sellOrder) {
 
-        orderBook.addOrder(sellOrder);
+        while (sellOrder.getQuantity() > 0) {
 
+            PriceLevel bestBid = orderBook.getBestBidLevel();
+
+            // No buyers
+            if (bestBid == null) {
+                break;
+            }
+
+            // Best buyer won't pay enough
+            if (sellOrder.getPrice() > bestBid.getPrice()) {
+                break;
+            }
+
+            Order buyOrder = bestBid.peekFirstOrder();
+
+            int tradedQty = Math.min(
+                    sellOrder.getQuantity(),
+                    buyOrder.getQuantity());
+
+            buyOrder.setQuantity(
+                    buyOrder.getQuantity() - tradedQty);
+
+            sellOrder.setQuantity(
+                    sellOrder.getQuantity() - tradedQty);
+            bestBid.reduceVolume(tradedQty);
+
+            recordTrade(
+                    buyOrder,
+                    sellOrder,
+                    tradedQty,
+                    sellOrder.getPrice());
+
+            if (buyOrder.getQuantity() == 0) {
+
+                bestBid.removeFirstOrder();
+
+                if (bestBid.isEmpty()) {
+                    orderBook.removeBidLevel(bestBid.getPrice());
+                }
+
+            }
+
+        }
+
+        if (sellOrder.getQuantity() > 0) {
+            orderBook.addOrder(sellOrder);
+        }
+
+    }
+
+    public TradeHistory getTradeHistory() {
+        return tradeHistory;
+    }
+
+    private void recordTrade(
+            Order buyOrder,
+            Order sellOrder,
+            int quantity,
+            double price) {
+
+        Trade trade = new Trade(
+                buyOrder.getOrderId(),
+                sellOrder.getOrderId(),
+                price,
+                quantity,
+                System.nanoTime());
+
+        tradeHistory.recordTrade(trade);
+        metrics.recordTrade(quantity);
+    }
+
+    public MarketMetrics getMetrics() {
+        return metrics;
     }
 
 }

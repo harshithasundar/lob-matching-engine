@@ -17,7 +17,7 @@ public class DoublyLinkedList {
         return size;
     }
 
-    public void addLast(Order order) {
+    public Node addLast(Order order) {
 
         Node newNode = new Node(order);
 
@@ -34,6 +34,7 @@ public class DoublyLinkedList {
         }
 
         size++;
+        return newNode;
     }
 
     public Order peekFirst() {
@@ -69,6 +70,38 @@ public class DoublyLinkedList {
         size--;
 
         return removedOrder;
+    }
+
+    public void remove(Node node) {
+
+        if (node == null) {
+            return;
+        }
+
+        if (node == head) {
+            removeFirst();
+            return;
+        }
+
+        if (node == tail) {
+
+            tail = tail.getPrevious();
+
+            if (tail != null) {
+                tail.setNext(null);
+            }
+
+            size--;
+            return;
+        }
+
+        Node prev = node.getPrevious();
+        Node next = node.getNext();
+
+        prev.setNext(next);
+        next.setPrevious(prev);
+
+        size--;
     }
 
 }
